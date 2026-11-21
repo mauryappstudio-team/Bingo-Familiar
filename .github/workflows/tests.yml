@@ -63,3 +63,32 @@ jobs:
           key: emuladores-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npm run test:emulators
+
+  navegador:
+    name: Pruebas en navegador (Playwright + emuladores)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: verificar
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Caché de los emuladores
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emuladores-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -6,8 +6,8 @@
 
 | # | Tema | Entrega | Estado |
 |---|---|---|---|
-| O1 | Coherencia entre los 90 s de ausencia del anfitrión y la validez de la presencia | 1B (reglas) + 1E | Propuesta abajo |
-| O2 | Atomicidad de `removeMember` | 1C | Propuesta abajo (reemplaza el diseño de X3 para `removeMember`) |
+| O1 | Coherencia entre los 90 s de ausencia del anfitrión y la validez de la presencia | 1B (reglas) + 1E | **Aprobado.** Reglas de ranuras implementadas en 1B (`at ≤ now`, `s0…s4`); latido y vencimiento pendientes para 1E |
+| O2 | Atomicidad de `removeMember` | 1C | **Aprobado.** `live.roster` ya es la fuente de membresía en las reglas (1B); las funciones atómicas llegan en 1C |
 | O3 | Jugador que completó antes y reclama dentro de la ventana | 1D | **Aprobado** por el responsable |
 | O4 | Dos ejecuciones concurrentes que retoman la misma solicitud vencida de `createRoom` | 1C | Propuesta abajo |
 | O5 | Límite de la reparación oportunista del historial | 1D (documentar) / antes de XP | Documentado; resolución antes de XP y rankings |

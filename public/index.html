@@ -10,32 +10,8 @@
 <link rel="apple-touch-icon" href="icon.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet"/>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-import { getDatabase, ref, set, get, push, onValue, update } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCQcDYYI6f5EXpAwX7c_4Kf0VkOhoKZBAw",
-  authDomain: "bingo-familiar-a3587.firebaseapp.com",
-  databaseURL: "https://bingo-familiar-a3587-default-rtdb.firebaseio.com",
-  projectId: "bingo-familiar-a3587",
-  storageBucket: "bingo-familiar-a3587.firebasestorage.app",
-  messagingSenderId: "331325123772",
-  appId: "1:331325123772:web:828c543e5eb04cbed2b4b9"
-};
-
-try {
-  const app = initializeApp(firebaseConfig);
-  const db  = getDatabase(app);
-  window._fb = { db, ref, set, get, push, onValue, update };
-  window._fbReady = true;
-  document.dispatchEvent(new Event("fb-ready"));
-  console.log("✅ Firebase listo");
-} catch(e) {
-  console.error("❌ Firebase error:", e);
-  window._fbError = e.message;
-}
-</script>
+<!-- Etapa 1B: Firebase solo contra los emuladores locales del proyecto demo (ver js/firebase-config.js). -->
+<script type="module" src="js/app-bootstrap.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -277,26 +253,6 @@ input:focus{border-color:rgba(255,211,77,.82) !important;box-shadow:0 0 0 4px rg
       <div id="h-err" style="color:var(--red);text-align:center;font-weight:700;margin-bottom:10px;display:none"></div>
       <button class="btn btn-primary" style="margin-bottom:11px" onclick="homeAction('create')">🏠 CREAR SALA</button>
       <button class="btn btn-blue" onclick="homeAction('join')">🔗 UNIRSE A SALA</button>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL CLAVE ANFITRIÓN -->
-<div id="m-password" class="modal-bg">
-  <div class="modal">
-    <div style="text-align:center;font-size:40px;margin-bottom:8px">🔐</div>
-    <div class="ptitle" style="color:var(--yellow);text-align:center">Clave de Anfitrión</div>
-    <div style="color:var(--muted);font-size:13px;margin-bottom:16px;text-align:center">Solo el anfitrión puede crear salas</div>
-    <div class="field">
-      <label>INGRESA LA CLAVE</label>
-      <input type="password" id="host-pwd" placeholder="••••••••" maxlength="20"
-        style="font-size:18px;text-align:center;letter-spacing:4px"
-        onkeydown="if(event.key==='Enter')checkPassword()"/>
-    </div>
-    <div id="pwd-err" style="color:var(--red);text-align:center;font-weight:700;margin-bottom:10px;display:none">❌ Clave incorrecta</div>
-    <div style="display:flex;gap:10px">
-      <button class="btn btn-primary" style="font-size:16px" onclick="checkPassword()">✅ Entrar</button>
-      <button class="btn" style="background:var(--s3);font-size:16px" onclick="closeModal('m-password');document.getElementById('host-pwd').value=''">Cancelar</button>
     </div>
   </div>
 </div>
@@ -751,37 +707,19 @@ function checkPatterns(){
 }
 
 // ═══════════════════════════════════════════════════════
-// CLAVE ANFITRIÓN
+// INICIO (Etapa 1B)
+// La clave de anfitrión se eliminó: cualquier jugador podrá crear salas con
+// límites de uso desde la entrega 1C. Las reglas de seguridad niegan toda
+// escritura directa de juego desde el cliente, así que crear o unirse a una
+// sala se habilita cuando existan las funciones del servidor (entrega 1C).
 // ═══════════════════════════════════════════════════════
-const HOST_PASSWORD = "Bingo1980";
-
 function homeAction(mode){
   const name=document.getElementById("h-name").value.trim();
-  const bal=parseInt(document.getElementById("h-bal").value)||0;
   if(!name){showErr("h-err","Ingresa tu nombre");return;}
-  if(bal<200){showErr("h-err","Mínimo $200");return;}
-  document.getElementById("h-err").style.display="none";
-  if(mode==="create"){
-    // Pedir clave de anfitrión
-    document.getElementById("host-pwd").value="";
-    document.getElementById("pwd-err").style.display="none";
-    showModal("m-password");
-  } else {
-    showModal("m-join");
-  }
-}
-
-function checkPassword(){
-  const pwd=document.getElementById("host-pwd").value;
-  if(pwd===HOST_PASSWORD){
-    closeModal("m-password");
-    document.getElementById("host-pwd").value="";
-    showModal("m-create");
-  } else {
-    document.getElementById("pwd-err").style.display="block";
-    document.getElementById("host-pwd").value="";
-    document.getElementById("host-pwd").focus();
-  }
+  if(!window._fbReady){showErr("h-err",window._fbError?"Firebase no está disponible: revisa los emuladores":"Conectando… intenta en un momento");return;}
+  showErr("h-err",mode==="create"
+    ?"Crear salas se habilita en la entrega 1C (servidor seguro)"
+    :"Unirse a salas se habilita en la entrega 1C (servidor seguro)");
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1921,28 +1859,7 @@ function switchTab(name,btn){
 // Input uppercase
 document.getElementById("j-code").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase());
 
-// Indicador estado Firebase
-(function checkFbStatus(){
-  const el=document.getElementById("fb-status");
-  if(!el) return;
-  let checks=0;
-  const t=setInterval(()=>{
-    checks++;
-    if(window._fbReady && window._fb){
-      el.textContent="🟢 Conectado";
-      el.style.color="#22c55e";
-      clearInterval(t);
-    } else if(window._fbError){
-      el.textContent="🔴 Error de conexión";
-      el.style.color="#f43f5e";
-      clearInterval(t);
-    } else if(checks>30){
-      el.textContent="🔴 Sin conexión a internet";
-      el.style.color="#f43f5e";
-      clearInterval(t);
-    }
-  },200);
-})();
+// Indicador estado Firebase: lo actualiza js/app-bootstrap.js (Etapa 1B).
 </script>
 </body>
 </html>

@@ -1,6 +1,27 @@
 # Auditoría de dependencias
 
-**Fecha:** 21-11-2026 · **Herramienta:** `npm audit` · **Rama:** `develop/bingo-v2`
+**Fecha:** 21-11-2026 (actualizada en la Etapa 1B) · **Herramienta:** `npm audit` · **Rama:** `develop/bingo-v2`
+
+## Actualización Etapa 1B
+
+Se agregaron 3 dependencias de desarrollo: `firebase@13.4.0` (SDK, del que se copian
+App, Auth y Database a `public/vendor/`), `@firebase/rules-unit-testing@6.0.0` y
+`playwright@1.63.0`.
+
+**Hallazgo:** aparecieron **5 alertas altas** por `@grpc/grpc-js@1.9.16`, que fija
+`@firebase/firestore` (dentro de `firebase`). Avisos:
+[GHSA-m9gg-hp2v-232j](https://github.com/advisories/GHSA-m9gg-hp2v-232j) y
+[GHSA-f596-whhp-79r4](https://github.com/advisories/GHSA-f596-whhp-79r4)
+(versiones anteriores a 1.13.6).
+
+**Alcance:** la app **no usa Firestore** y las copias de `public/vendor/` no incluyen
+Firestore ni gRPC. Aun así se corrigió, según la política de este documento.
+
+**Corrección aplicada:** `overrides` en `package.json` que fuerza `@grpc/grpc-js@1.14.7`
+(versión ya parcheada, la misma que usa `firebase-tools`) para `@firebase/firestore`.
+**No** se aplicó la sugerencia de npm (bajar `firebase` a la 9.14.0, de 2022).
+Resultado: **0 altas, 0 críticas**. Quedan las mismas 14 moderadas descritas abajo.
+Todas las pruebas se repitieron después del cambio.
 
 ## Resumen
 

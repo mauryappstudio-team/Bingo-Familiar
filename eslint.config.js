@@ -4,7 +4,8 @@ import globals from "globals";
 
 export default [
   {
-    ignores: ["node_modules/**", "coverage/**", ".firebase/**", "public/js/shared/**"],
+    // public/vendor: SDK de terceros, verificado contra el paquete con `npm run check:vendor`.
+    ignores: ["node_modules/**", "coverage/**", ".firebase/**", "public/js/shared/**", "public/vendor/**"],
   },
   js.configs.recommended,
   {
@@ -29,5 +30,10 @@ export default [
     // Scripts, pruebas y configuración: Node.
     files: ["scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: globals.node },
+  },
+  {
+    // Pruebas en navegador: el código de page.evaluate corre en Chromium.
+    files: ["tests/e2e/**/*.js"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

@@ -66,8 +66,10 @@ describe("protección de producción", () => {
     }
   });
 
-  it("las reglas locales niegan todo (igual que producción hoy)", () => {
-    expect(readJson("database.rules.json")).toEqual({ rules: { ".read": false, ".write": false } });
+  it("las reglas niegan todo en la raíz (el detalle se prueba en reglas-estaticas y tests/rules)", () => {
+    const { rules } = readJson("database.rules.json");
+    expect(rules[".read"]).toBe(false);
+    expect(rules[".write"]).toBe(false);
   });
 });
 

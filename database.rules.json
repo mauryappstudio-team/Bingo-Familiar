@@ -1,6 +1,60 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+
+    "rooms": {
+      "$roomId": {
+        ".read": "auth != null && root.child('config/maintenance').val() !== true && data.child('meta/state').val() === 'active' && data.child('live/roster').child(auth.uid).val() === 'active'",
+
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('config/maintenance').val() !== true && root.child('rooms').child($roomId).child('meta/state').val() === 'active' && root.child('rooms').child($roomId).child('live/roster').child($uid).val() === 'active'",
+            ".validate": "newData.hasChildren()",
+
+            "slots": {
+              ".validate": "newData.hasChildren()",
+              "$slot": {
+                ".validate": "$slot.matches(/^s[0-4]$/) && newData.hasChildren(['at', 'tab'])",
+                "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+                "tab": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{8,24}$/)" },
+                "$other": { ".validate": false }
+              }
+            },
+
+            "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+
+    "roomPrivate": {
+      "$roomId": {
+        "cards": {
+          "$roundKey": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid && root.child('config/maintenance').val() !== true && root.child('rooms').child($roomId).child('meta/state').val() === 'active' && root.child('rooms').child($roomId).child('live/roster').child($uid).val() === 'active' && root.child('rooms').child($roomId).child('live/roundKey').val() === $roundKey"
+            }
+          }
+        }
+      }
+    },
+
+    "userRooms": {
+      "$uid": {
+        "current": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+
+    "config": {
+      ".read": "auth != null"
+    },
+
+    "roomCodes": {
+      ".indexOn": ["expiresAt"]
+    }
   }
 }

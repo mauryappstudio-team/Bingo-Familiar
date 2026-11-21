@@ -8,7 +8,7 @@ import { defineConfig } from "vitest/config";
  */
 export default defineConfig({
   test: {
-    include: ["tests/emulator/**/*.test.js"],
+    include: ["tests/emulator/**/*.test.js", "tests/rules/**/*.test.js"],
     environment: "node",
     testTimeout: 20000,
     fileParallelism: false,

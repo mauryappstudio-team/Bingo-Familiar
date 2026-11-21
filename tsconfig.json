@@ -12,6 +12,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["shared/**/*.js", "scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
-  "exclude": ["node_modules", "public/index.html"]
+  "include": ["shared/**/*.js", "scripts/**/*.mjs", "tests/**/*.js", "*.config.js", "public/js/**/*.js"],
+  "exclude": ["node_modules", "public/index.html", "public/vendor/**/*.js"]
 }
