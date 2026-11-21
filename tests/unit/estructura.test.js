@@ -71,6 +71,49 @@ describe("protección de producción", () => {
   });
 });
 
+describe("workflow de GitHub Actions", () => {
+  const wf = readFileSync(join(ROOT, ".github", "workflows", "tests.yml"), "utf8");
+  // Solo las líneas ejecutables (sin comentarios).
+  const code = wf
+    .split("\n")
+    .map((l) => l.replace(/\s+#.*$/, ""))
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
+
+  it("no despliega ni publica", () => {
+    expect(code).not.toMatch(/deploy|hosting:channel|gh-pages|pages|publish/i);
+  });
+
+  it("no usa secretos ni tokens", () => {
+    expect(code).not.toMatch(/secrets\.|GITHUB_TOKEN|FIREBASE_TOKEN|GOOGLE_APPLICATION_CREDENTIALS/);
+  });
+
+  it("solo tiene permisos de lectura del código", () => {
+    const perms = [...code.matchAll(/^\s*(contents|actions|pages|id-token|deployments|packages|pull-requests|issues|statuses|checks):\s*(\S+)/gm)];
+    expect(perms.length).toBeGreaterThan(0);
+    for (const [, scope, level] of perms) {
+      expect(`${scope}: ${level}`).toBe("contents: read");
+    }
+  });
+
+  it("no se ejecuta en pushes a main", () => {
+    expect(code).toMatch(/branches:\s*\["develop\/\*\*"\]/);
+    expect(code).not.toMatch(/branches:.*\bmain\b/);
+  });
+
+  it("fija cada acción por hash de commit completo", () => {
+    const uses = [...code.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]);
+    expect(uses.length).toBeGreaterThan(0);
+    for (const u of uses) expect(u).toMatch(/^actions\/[a-z-]+@[0-9a-f]{40}$/);
+  });
+
+  it("no guarda credenciales en el checkout", () => {
+    const checkouts = (code.match(/actions\/checkout@/g) ?? []).length;
+    const noPersist = (code.match(/persist-credentials:\s*false/g) ?? []).length;
+    expect(noPersist).toBe(checkouts);
+  });
+});
+
 describe("modelo recreativo", () => {
   it("el núcleo compartido no menciona mecánicas de dinero", () => {
     const core = readFileSync(join(ROOT, "shared", "bingo-core.js"), "utf8");

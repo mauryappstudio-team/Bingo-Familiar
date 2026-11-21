@@ -105,7 +105,7 @@ firebase.json           Configuración de Hosting, base de datos y emuladores
 | `java: command not found` | Falta el JDK | Instalar Temurin 21 |
 | `EBADENGINE` / Vitest no inicia | Node menor a 22.13 | Actualizar Node |
 | Puerto ocupado (5000, 9000, 9099, 4000) | Otro programa lo usa (en macOS, AirPlay usa el 5000) | Cerrar ese programa o cambiar el puerto en `firebase.json` |
-| `npm audit` muestra alertas moderadas | Dependencias internas de `firebase-tools` (herramienta local, no se publica) | Revisar en cada actualización de `firebase-tools`; no usar `npm audit fix --force` |
+| `npm audit` muestra 14 alertas moderadas | Dependencias internas de `firebase-tools` (herramienta local, no se publica) | Ver `docs/DEPENDENCIAS-AUDITORIA.md`; no usar `npm audit fix --force` |
 
 ## 8. Costo
 
