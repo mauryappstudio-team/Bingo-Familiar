@@ -1,0 +1,53 @@
+name: Pruebas
+
+# Solo ramas de desarrollo y pull requests. No se ejecuta en main ni despliega nada.
+# GitHub Pages sigue publicando main por su cuenta; este flujo no lo modifica.
+on:
+  push:
+    branches: ["develop/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, tipos, núcleo compartido y pruebas unitarias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+
+  emuladores:
+    name: Pruebas con Firebase Emulator Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: verificar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Caché de los emuladores
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emuladores-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      # Proyecto demo-*: los emuladores no pueden tocar recursos reales.
+      - run: npm run test:emulators

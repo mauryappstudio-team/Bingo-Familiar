@@ -1,0 +1,17 @@
+{
+  "//": "Solo verificación de tipos de JavaScript con JSDoc (@ts-check). No genera archivos.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["shared/**/*.js", "scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
+  "exclude": ["node_modules", "public/index.html"]
+}

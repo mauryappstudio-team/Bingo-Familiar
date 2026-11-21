@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+
+# Firebase: caché local y registros de los emuladores
+.firebase/
+firebase-debug.log*
+database-debug.log*
+ui-debug.log*
+firestore-debug.log*
+pubsub-debug.log*
+emulator-data/
+
+# Pruebas y reportes
+coverage/
+test-results/
+playwright-report/
+
+# Entorno y secretos (nunca se versionan)
+.env
+.env.*
+!.env.example
+*.local
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
