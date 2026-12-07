@@ -564,10 +564,10 @@ export function historyRecord(live) {
 export function scoreInvariantHolds(live, history) {
   /** @type {Record<string, number>} */
   const expected = {};
-  const add = (/** @type {Record<string, {points: number}>} */ winners) => {
+  const add = (/** @type {Record<string, {points: number}>} */ winners = {}) => {
     for (const [uid, w] of Object.entries(winners)) expected[uid] = (expected[uid] ?? 0) + w.points;
   };
-  for (const h of history) for (const t of PRIZE_TYPES) add(h.prizes[t].winners);
+  for (const h of history) for (const t of PRIZE_TYPES) add(h.prizes?.[t]?.winners ?? {});
   const current = live.round && !history.some((h) => h.roundKey === live.roundKey) ? live.round : null;
   if (current) for (const t of PRIZE_TYPES) add(current.prizes[t].winners);
   return Object.keys({ ...expected, ...live.scores }).every((uid) => (live.scores[uid] ?? 0) === (expected[uid] ?? 0));

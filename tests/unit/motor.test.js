@@ -238,6 +238,15 @@ describe("premios sameBall (§8.2, X4, O3)", () => {
   });
 });
 
+describe("historial guardado por RTDB", () => {
+  it("el invariante acepta premios desiertos sin winners (objeto vacío omitido)", () => {
+    const live = playing();
+    const h = /** @type {any} */ (JSON.parse(JSON.stringify(historyRecord(/** @type {any} */ ({ ...live, round: { ...live.round, finishedAt: 1 } })))));
+    for (const t of ["fig1", "fig2", "full"]) delete h.prizes[t].winners;
+    expect(scoreInvariantHolds({ ...live, round: null }, [h])).toBe(true);
+  });
+});
+
 describe("normalizeLive (E21)", () => {
   it("rellena nodos vacíos que RTDB omite", () => {
     const raw = JSON.parse(JSON.stringify(playing()));

@@ -38,7 +38,7 @@ export default [
   },
   {
     // Pruebas en navegador: el código de page.evaluate corre en Chromium.
-    files: ["tests/e2e/**/*.js"],
+    files: ["tests/e2e/**/*.js", "tests/demo/**/*.js"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

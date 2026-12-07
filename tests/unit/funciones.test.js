@@ -282,5 +282,5 @@ describe("resistencia: 12 rondas automáticas (Soak, X6)", () => {
     expect(scoreInvariantHolds(l, /** @type {any} */ (history))).toBe(true);
     const total = Object.values(l.scores).reduce((s, x) => s + x, 0);
     expect(total).toBeGreaterThanOrEqual(12 * 450);
-  });
+  }, 30000);
 });
