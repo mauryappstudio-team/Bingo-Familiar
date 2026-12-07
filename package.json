@@ -20,7 +20,16 @@
     "check:vendor": "node scripts/vendor-firebase.mjs --check",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "verify": "npm run lint && npm run typecheck && npm run check:shared && npm run check:vendor && npm run test:unit"
+    "verify": "npm run lint && npm run typecheck && npm run check:shared && npm run check:vendor && npm run test:unit",
+    "demo": "node scripts/demo-server.mjs",
+    "test:demo": "vitest run --config vitest.demo.config.js",
+    "capturas": "CAPTURAS=1 vitest run --config vitest.demo.config.js",
+    "emulators:juego": "npm ci --prefix functions && firebase emulators:start --project demo-bingo-familiar --only auth,database,functions,hosting",
+    "test:integracion": "npm ci --prefix functions && firebase emulators:exec --project demo-bingo-familiar --only database \"vitest run --config vitest.integracion.config.js\"",
+    "juego": "node scripts/juego-local.mjs",
+    "juego:lan": "node scripts/juego-local.mjs --lan",
+    "test:multijugador": "node scripts/juego-local.mjs --rapido --exec \"vitest run --config vitest.multijugador.config.js\"",
+    "limpiar:salas": "node scripts/limpiar-salas-prueba.mjs"
   },
   "overrides": {
     "@firebase/firestore": {
