@@ -23,5 +23,9 @@ export function createAdminDb(database) {
       const res = await database.ref(path).transaction(fn, undefined, false);
       return { committed: res.committed, value: res.snapshot.val() };
     },
+    async listByChildEndAt(path, child, endAt, limit) {
+      // Usa el índice `.indexOn: ["expiresAt"]` de roomCodes (database.rules.json).
+      return (await database.ref(path).orderByChild(child).endAt(endAt).limitToFirst(limit).get()).val() ?? {};
+    },
   };
 }

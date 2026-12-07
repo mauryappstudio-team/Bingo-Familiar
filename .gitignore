@@ -26,3 +26,6 @@ playwright-report/
 Thumbs.db
 .vscode/
 .idea/
+
+# Configuración temporal de scripts/juego-local.mjs
+.firebase.juego.json

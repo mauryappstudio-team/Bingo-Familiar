@@ -12,9 +12,10 @@ import { createRequire } from "node:module";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAdminDb } from "../../functions/src/adapters/admin-db.js";
+import { cleanupExpiredRooms } from "../../functions/src/cleanup.js";
 import { HANDLERS as H } from "../../functions/src/handlers.js";
 import { newSeed } from "../../functions/src/lib/cards.js";
-import { defaultDeps } from "../../functions/src/lib/room.js";
+import { ROOM_TTL_MS, defaultDeps } from "../../functions/src/lib/room.js";
 import { completionIndex, prizeCells } from "../../shared/bingo-core.js";
 import { normalizeLive } from "../../shared/bingo-engine.js";
 
@@ -75,5 +76,18 @@ describe("Admin SDK + emulador", () => {
     const stranger = env.authenticatedContext("intruso").database();
     await assertFails(stranger.ref(`rooms/${roomId}/live`).get());
     await assertFails(stranger.ref(`roomCodes/${code}`).get());
+  }, 60000);
+
+  it("limpieza de salas vencidas con consulta indexada real (orderByChild expiresAt)", async () => {
+    const { roomId, code } = await H.createRoom(deps, "lim", { requestId: randomUUID(), name: "Limpieza" });
+    await H.newRound(deps, "lim", { roomId, expectedRoundId: 0 });
+    // Reloj adelantado: la sala venció hace 1 ms.
+    const later = { ...deps, now: () => Date.now() + ROOM_TTL_MS + 60_000 };
+    const r = await cleanupExpiredRooms(later, 50);
+    expect(r.deleted).toContain(code);
+    expect(await deps.db.get(`rooms/${roomId}`)).toBeNull();
+    expect(await deps.db.get(`roomPrivate/${roomId}`)).toBeNull();
+    expect(await deps.db.get(`roomCodes/${code}`)).toBeNull();
+    expect(await deps.db.get("userRooms/lim/current")).toBeNull();
   }, 60000);
 });

@@ -22,6 +22,12 @@ initializeApp();
 const db = createAdminDb(getDatabase());
 /** @type {import("./src/lib/room.js").Deps} */
 const deps = { ...defaultDeps(), db, newSeed };
+// Ritmo de prueba (bolas cada 0,3 s, cierre manual de 1 s): SOLO en el emulador
+// y solo si se pide con scripts/juego-local.mjs --rapido. En producción no existe
+// FUNCTIONS_EMULATOR, así que esta rama nunca se activa allí.
+if (process.env.FUNCTIONS_EMULATOR === "true" && process.env.BINGO_RITMO_PRUEBA === "1") {
+  deps.engine = { minCallIntervalMs: 300, manualCloseGraceMs: 1000 };
+}
 
 /**
  * @param {string} name

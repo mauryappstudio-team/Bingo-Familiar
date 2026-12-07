@@ -5,6 +5,7 @@
  */
 import { MAX_PLAYERS, SCHEMA_VERSION } from "../shared/bingo-core.js";
 import { applyEnsureHost, applyJoin, applyLeave, applyRemove, createLive } from "../shared/bingo-engine.js";
+import { cleanupExpiredRooms } from "./cleanup.js";
 import { deriveCard } from "./lib/cards.js";
 import { AppError, fromFail } from "./lib/errors.js";
 import { ROOM_TTL_MS, livePath, loadRoom, rateLimit, readPresence, repairRound, runLive } from "./lib/room.js";
@@ -116,6 +117,11 @@ export async function createRoom(deps, uid, data) {
     [`userRooms/${uid}/current`]: { roomId, code, joinedAt: now },
   });
   await step(() => ({ state: "done", doneAt: deps.now() }));
+  try {
+    await cleanupExpiredRooms(deps, 10); // limpieza oportunista (best-effort)
+  } catch (err) {
+    console.error("cleanupExpiredRooms:", err instanceof Error ? err.message : err);
+  }
   return { roomId, code };
 }
 

@@ -50,6 +50,10 @@ Nota del entorno: `firebase emulators:exec` no pudo cargar reglas porque la CLI 
 - **Núcleo en dos archivos:** `bingo-core.js` y `bingo-engine.js` (transiciones). `functions/src/lib/transitions.js` de la especificación es `shared/bingo-engine.js`, sincronizado a cliente y servidor y verificado por `check:shared`.
 - **Funciones con adaptador de base de datos:** la lógica recibe `deps` (base, reloj, RNG). Así se prueba sin emulador y con reloj inyectado; `index.js` solo las envuelve como callables.
 
+## Actualización 2026-12-07 (orden 20261207-151)
+
+El cliente real (1E), la presencia, la reconexión, la limpieza de salas y la E2E de 10 rondas con varios clientes quedaron hechos en la rama `claude/orden-20261207-151-claude-code`. Detalle, evidencia y limitaciones en [`PRUEBA-FAMILIAR.md`](PRUEBA-FAMILIAR.md). La lista siguiente es la original de esta entrega.
+
 ## Pendientes (por prioridad)
 
 1. Cliente real (1E): `public/js/api.js` (callables con reintentos), `room-controller.js` (6 listeners, presencia en ranuras `s0…s4` con latido de 30 s, Web Locks), pantallas a partir del diseño de la demo; quitar del `index.html` antiguo saldo, apuesta, pozo y chat.

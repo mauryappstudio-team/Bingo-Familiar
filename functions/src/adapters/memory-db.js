@@ -10,6 +10,7 @@
  *   set(path: string, value: any): Promise<void>,
  *   update(values: Record<string, any>): Promise<void>,
  *   transaction(path: string, fn: (cur: any) => any): Promise<TxResult>,
+ *   listByChildEndAt(path: string, child: string, endAt: number, limit: number): Promise<Record<string, any>>,
  * }} Db
  */
 
@@ -102,6 +103,15 @@ export function createMemoryDb(opts = {}) {
       if (next === undefined) return { committed: false, value: read(path) };
       write(path, next);
       return { committed: true, value: read(path) };
+    },
+    async listByChildEndAt(path, child, endAt, limit) {
+      await tick();
+      const all = /** @type {Record<string, any>} */ (read(path) ?? {});
+      const keys = Object.keys(all)
+        .filter((k) => typeof all[k]?.[child] === "number" && all[k][child] <= endAt)
+        .sort((a, b) => all[a][child] - all[b][child] || (a < b ? -1 : 1))
+        .slice(0, limit);
+      return Object.fromEntries(keys.map((k) => [k, all[k]]));
     },
     dump() {
       return structuredClone(root);
