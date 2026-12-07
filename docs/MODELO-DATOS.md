@@ -1,6 +1,6 @@
 # Modelo de datos — Realtime Database
 
-**Estado:** Etapa 1B. Define las rutas que protegen las reglas; las Cloud Functions que las escriben llegan desde la 1C.
+**Estado:** Etapas 1B–1D. Las rutas las escriben las Cloud Functions de `functions/` (ver `docs/ENTREGA-1C-1F.md`).
 **Referencias:** `docs/especificacion/` (v3 → anexo v3.1 → observaciones O1–O6; prevalece el más reciente).
 
 ```
@@ -35,3 +35,19 @@ RESERVADAS (sin acceso): profiles/ users/ xpEvents/ inventory/ catalog/ purchase
 - **Valores primitivos:** `presence/{uid}` y `slots` deben ser objetos (N25).
 - **`roundKey`** es texto con relleno (`r0001`): las reglas comparan texto con texto.
 - **Objetos vacíos:** RTDB no los guarda; el código del servidor y del cliente normalizará los nodos ausentes (`normalizeLive`, entrega 1D).
+
+## Detalle de `live` implementado (1C–1D)
+
+```
+live/ { schemaVersion, rev, roundId, roundKey, phase,
+        host: { uid, epoch },                  roster: { uid: "active"|"left"|"removed" },
+        joinOrder: { uid: n }, seq,            nextSettings, scores: { uid: porotos },
+        round: { settings, called[], calledCount, lastCallAt, dealingStartedAt, startedAt,
+                 prizes: { fig1|fig2|full: { status, windowIndex, windowBall, windowClosesAt,
+                           winners: { uid: { points, completionIndex, completionBall, claimedAt } } } },
+                 closing: { reason, closesAt }, finishedAt, historyState: "pending"|"written" } }
+idempotency/{uid}/createRoom/{requestId}  { state, startedAt, roomId, code, lease: { owner, until }, doneAt }
+rateLimits/{uid}/{createRoom|joinRoom}    { start, count }
+```
+
+Cartón: `card[c][r]` por columnas (B-I-N-G-O); la casilla libre central vale `0`.
