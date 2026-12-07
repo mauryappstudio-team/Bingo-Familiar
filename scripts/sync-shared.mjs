@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Sincroniza el núcleo compartido `shared/bingo-core.js` hacia sus copias.
+ * Sincroniza el núcleo compartido (`shared/bingo-core.js` y `shared/bingo-engine.js`) hacia sus copias.
  *
  * Uso:
  *   node scripts/sync-shared.mjs          → copia la fuente a cada destino
@@ -16,17 +16,18 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = join(ROOT, "shared", "bingo-core.js");
+/** Archivos del núcleo compartido (fuente canónica en shared/). */
+const FILES = ["bingo-core.js", "bingo-engine.js"];
 
 /**
  * Destinos de la copia. `requiresDir` indica una carpeta que debe existir
- * para que el destino aplique (functions/ se crea en la entrega 1C).
- * @type {{ target: string, requiresDir?: string }[]}
+ * para que el destino aplique.
+ * @type {{ source: string, target: string, requiresDir?: string }[]}
  */
-const TARGETS = [
-  { target: join(ROOT, "public", "js", "shared", "bingo-core.js") },
-  { target: join(ROOT, "functions", "shared", "bingo-core.js"), requiresDir: join(ROOT, "functions") },
-];
+const TARGETS = FILES.flatMap((file) => [
+  { source: join(ROOT, "shared", file), target: join(ROOT, "public", "js", "shared", file) },
+  { source: join(ROOT, "shared", file), target: join(ROOT, "functions", "shared", file), requiresDir: join(ROOT, "functions") },
+]);
 
 /** @param {Buffer | string} data */
 function sha256(data) {
@@ -34,11 +35,12 @@ function sha256(data) {
 }
 
 const checkOnly = process.argv.includes("--check");
-const source = readFileSync(SOURCE);
-const sourceHash = sha256(source);
 let failures = 0;
 
-for (const { target, requiresDir } of TARGETS) {
+for (const { source: sourcePath, target, requiresDir } of TARGETS) {
+  const source = readFileSync(sourcePath);
+  const sourceHash = sha256(source);
+  const srcRel = relative(ROOT, sourcePath);
   const rel = relative(ROOT, target);
   if (requiresDir && !existsSync(requiresDir)) {
     console.log(`• ${rel}: omitido (aún no existe ${relative(ROOT, requiresDir)}/)`);
@@ -49,7 +51,7 @@ for (const { target, requiresDir } of TARGETS) {
 
   if (checkOnly) {
     if (same) {
-      console.log(`✓ ${rel}: idéntico a shared/bingo-core.js`);
+      console.log(`✓ ${rel}: idéntico a ${srcRel}`);
     } else {
       console.error(`✗ ${rel}: ${current === null ? "no existe" : "difiere de la fuente"}`);
       failures++;

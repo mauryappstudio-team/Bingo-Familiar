@@ -5,13 +5,13 @@ import globals from "globals";
 export default [
   {
     // public/vendor: SDK de terceros, verificado contra el paquete con `npm run check:vendor`.
-    ignores: ["node_modules/**", "coverage/**", ".firebase/**", "public/js/shared/**", "public/vendor/**"],
+    ignores: ["node_modules/**", "functions/node_modules/**", "coverage/**", ".firebase/**", "public/js/shared/**", "functions/shared/**", "public/vendor/**"],
   },
   js.configs.recommended,
   {
     // Núcleo compartido: debe ser puro y funcionar en navegador y Node.
     files: ["shared/**/*.js"],
-    languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: {} },
+    languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { structuredClone: "readonly" } },
     rules: {
       "no-restricted-globals": ["error", "window", "document", "localStorage", "fetch"],
       "no-restricted-properties": [
@@ -25,6 +25,11 @@ export default [
     // Código del cliente (módulos que se agregarán desde la entrega 1B).
     files: ["public/js/**/*.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: globals.browser },
+  },
+  {
+    // Cloud Functions (servidor, Node 22).
+    files: ["functions/**/*.js"],
+    languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: globals.node },
   },
   {
     // Scripts, pruebas y configuración: Node.
