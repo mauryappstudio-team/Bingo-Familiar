@@ -13,5 +13,5 @@
     "types": ["node"]
   },
   "include": ["shared/**/*.js", "scripts/**/*.mjs", "tests/**/*.js", "*.config.js", "public/js/**/*.js", "functions/src/**/*.js", "functions/shared/**/*.js"],
-  "exclude": ["node_modules", "functions/node_modules", "public/index.html", "public/vendor/**/*.js", "functions/src/adapters/admin-db.js"]
+  "exclude": ["node_modules", "functions/node_modules", "public/index.html", "public/vendor/**/*.js", "functions/src/adapters/admin-db.js", "tests/integracion/**/*.js"]
 }
