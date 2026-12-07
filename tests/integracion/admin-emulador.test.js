@@ -56,7 +56,7 @@ describe("Admin SDK + emulador", () => {
     const card = await deps.db.get(`roomPrivate/${roomId}/cards/r0001/a`);
     for (let i = 0; i < 75; i++) {
       live = normalizeLive(await deps.db.get(`rooms/${roomId}/live`));
-      if (completionIndex(card, prizeCells(/** @type {any} */ (live?.round).settings, "fig1"), live?.round?.called ?? []) !== null) break;
+      if (completionIndex(card, prizeCells(/** @type {any} */ (live).round.settings, "fig1"), live?.round?.called ?? []) !== null) break;
       await H.callNumber(deps, "h", { roomId, expectedCount: live?.round?.calledCount });
     }
     // Reclamos concurrentes reales sobre la misma transacción.
