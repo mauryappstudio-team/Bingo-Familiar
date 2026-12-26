@@ -1,0 +1,215 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists()",
+        ".write": "auth != null && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && newData.child('meta/host').val() === auth.uid && newData.child('meta/createdAt').val() === now && newData.child('players').child(auth.uid).exists() && !newData.child('calls').exists() && !newData.child('cards').exists() && !newData.child('winners').exists() && !newData.child('last').exists()) || (root.child('rooms').child($code).child('meta/host').val() === auth.uid && !newData.exists()))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z]{5}$/) && newData.hasChildren(['meta', 'players'])",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid && newData.exists()",
+          ".validate": "newData.hasChildren(['host', 'createdAt', 'state', 'round', 'figs'])",
+          "host": {
+            ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists() && newData.val() === auth.uid && (!root.child('rooms').child($code).child('players').child(data.val()).exists() || ((root.child('rooms').child($code).child('players').child(data.val()).child('online').val() !== true || root.child('rooms').child($code).child('players').child(data.val()).child('left').val() === true) && root.child('rooms').child($code).child('players').child(data.val()).child('lastSeen').val() < now - 60000))",
+            ".validate": "newData.val() === auth.uid"
+          },
+          "createdAt": {
+            ".validate": "newData.val() === now || newData.val() === data.val()"
+          },
+          "state": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'playing'"
+          },
+          "round": {
+            ".validate": "newData.isNumber() && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && newData.val() === 1) || (data.exists() && (newData.val() === data.val() || newData.val() === data.val() + 1)))"
+          },
+          "figs": {
+            ".validate": "newData.hasChildren(['f1', 'f2'])",
+            "$f": {
+              ".validate": "($f === 'f1' || $f === 'f2') && newData.hasChildren(['name', 'cells']) && ((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) || root.child('rooms').child($code).child('meta/state').val() === 'lobby')",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+              },
+              "cells": {
+                ".validate": "newData.hasChildren()",
+                "$c": {
+                  ".validate": "newData.val() === true && $c.matches(/^c([0-9]|1[013-9]|2[0-4])$/)"
+                }
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
+          },
+          "$otro": {
+            ".validate": false
+          }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && newData.exists() && root.child('rooms').child($code).child('meta').exists() && !root.child('rooms').child($code).child('removed').child($uid).exists()",
+            ".validate": "newData.hasChildren(['name', 'joinedAt', 'online', 'lastSeen'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "lastSeen": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "left": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$otro": {
+              ".validate": false
+            }
+          }
+        },
+        "removed": {
+          "$uid": {
+            ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid && $uid !== auth.uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "cards": {
+          "$r": {
+            "$uid": {
+              ".write": "$uid === auth.uid && auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists() && $r === 'r' + root.child('rooms').child($code).child('meta/round').val() && !root.child('rooms').child($code).child('calls').child($r).exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'])",
+              "c0": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15"
+              },
+              "c1": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15 && newData.val() !== newData.parent().child('c0').val()"
+              },
+              "c2": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15 && newData.val() !== newData.parent().child('c0').val() && newData.val() !== newData.parent().child('c1').val()"
+              },
+              "c3": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15 && newData.val() !== newData.parent().child('c0').val() && newData.val() !== newData.parent().child('c1').val() && newData.val() !== newData.parent().child('c2').val()"
+              },
+              "c4": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15 && newData.val() !== newData.parent().child('c0').val() && newData.val() !== newData.parent().child('c1').val() && newData.val() !== newData.parent().child('c2').val() && newData.val() !== newData.parent().child('c3').val()"
+              },
+              "c5": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 16 && newData.val() <= 30"
+              },
+              "c6": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 16 && newData.val() <= 30 && newData.val() !== newData.parent().child('c5').val()"
+              },
+              "c7": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 16 && newData.val() <= 30 && newData.val() !== newData.parent().child('c5').val() && newData.val() !== newData.parent().child('c6').val()"
+              },
+              "c8": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 16 && newData.val() <= 30 && newData.val() !== newData.parent().child('c5').val() && newData.val() !== newData.parent().child('c6').val() && newData.val() !== newData.parent().child('c7').val()"
+              },
+              "c9": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 16 && newData.val() <= 30 && newData.val() !== newData.parent().child('c5').val() && newData.val() !== newData.parent().child('c6').val() && newData.val() !== newData.parent().child('c7').val() && newData.val() !== newData.parent().child('c8').val()"
+              },
+              "c10": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 31 && newData.val() <= 45"
+              },
+              "c11": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 31 && newData.val() <= 45 && newData.val() !== newData.parent().child('c10').val()"
+              },
+              "c13": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 31 && newData.val() <= 45 && newData.val() !== newData.parent().child('c10').val() && newData.val() !== newData.parent().child('c11').val()"
+              },
+              "c14": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 31 && newData.val() <= 45 && newData.val() !== newData.parent().child('c10').val() && newData.val() !== newData.parent().child('c11').val() && newData.val() !== newData.parent().child('c13').val()"
+              },
+              "c15": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 46 && newData.val() <= 60"
+              },
+              "c16": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 46 && newData.val() <= 60 && newData.val() !== newData.parent().child('c15').val()"
+              },
+              "c17": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 46 && newData.val() <= 60 && newData.val() !== newData.parent().child('c15').val() && newData.val() !== newData.parent().child('c16').val()"
+              },
+              "c18": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 46 && newData.val() <= 60 && newData.val() !== newData.parent().child('c15').val() && newData.val() !== newData.parent().child('c16').val() && newData.val() !== newData.parent().child('c17').val()"
+              },
+              "c19": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 46 && newData.val() <= 60 && newData.val() !== newData.parent().child('c15').val() && newData.val() !== newData.parent().child('c16').val() && newData.val() !== newData.parent().child('c17').val() && newData.val() !== newData.parent().child('c18').val()"
+              },
+              "c20": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 61 && newData.val() <= 75"
+              },
+              "c21": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 61 && newData.val() <= 75 && newData.val() !== newData.parent().child('c20').val()"
+              },
+              "c22": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 61 && newData.val() <= 75 && newData.val() !== newData.parent().child('c20').val() && newData.val() !== newData.parent().child('c21').val()"
+              },
+              "c23": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 61 && newData.val() <= 75 && newData.val() !== newData.parent().child('c20').val() && newData.val() !== newData.parent().child('c21').val() && newData.val() !== newData.parent().child('c22').val()"
+              },
+              "c24": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 61 && newData.val() <= 75 && newData.val() !== newData.parent().child('c20').val() && newData.val() !== newData.parent().child('c21').val() && newData.val() !== newData.parent().child('c22').val() && newData.val() !== newData.parent().child('c23').val()"
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "calls": {
+          "$r": {
+            "$n": {
+              ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid && $r === 'r' + root.child('rooms').child($code).child('meta/round').val() && root.child('rooms').child($code).child('meta/state').val() === 'playing' && !data.exists() && newData.exists() && !root.child('rooms').child($code).child('winners').child($r).child('ll').exists()",
+              ".validate": "$n.matches(/^n([1-9]|[1-6][0-9]|7[0-5])$/) && newData.parent().parent().parent().child('last/n').val() === $n && newData.parent().parent().parent().child('last/r').val() === $r && newData.parent().parent().parent().child('last/seq').val() === newData.val()"
+            }
+          }
+        },
+        "last": {
+          ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid && newData.exists()",
+          ".validate": "newData.hasChildren(['n', 'r', 'seq', 'at']) && newData.child('r').val() === 'r' + root.child('rooms').child($code).child('meta/round').val() && !root.child('rooms').child($code).child('calls').child(newData.child('r').val()).child(newData.child('n').val()).exists() && newData.parent().child('calls').child(newData.child('r').val()).child(newData.child('n').val()).val() === newData.child('seq').val() && newData.child('seq').val() === (data.child('r').val() === newData.child('r').val() ? data.child('seq').val() + 1 : 1)",
+          "n": {
+            ".validate": "newData.isString()"
+          },
+          "r": {
+            ".validate": "newData.isString()"
+          },
+          "seq": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        },
+        "winners": {
+          "$r": {
+            "$p": {
+              ".validate": "$p === 'f1' || $p === 'f2' || $p === 'll'",
+              "seq": {
+                ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists() && newData.exists()",
+                ".validate": "newData.val() === root.child('rooms').child($code).child('last/seq').val() && root.child('rooms').child($code).child('last/r').val() === $r && (!data.exists() || data.val() === newData.val()) && newData.parent().child('uids').child(auth.uid).exists()"
+              },
+              "uids": {
+                "$uid": {
+                  ".write": "$uid === auth.uid && auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists() && $r === 'r' + root.child('rooms').child($code).child('meta/round').val() && !data.exists() && newData.exists()",
+                  ".validate": "newData.val() === true && root.child('rooms').child($code).child('last/r').val() === $r && newData.parent().parent().child('seq').val() === root.child('rooms').child($code).child('last/seq').val() && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c0').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c0').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c1').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c1').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c2').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c2').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c3').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c3').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c4').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c4').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c5').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c5').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c6').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c6').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c7').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c7').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c8').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c8').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c9').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c9').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c10').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c10').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c11').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c11').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c13').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c13').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c14').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c14').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c15').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c15').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c16').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c16').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c17').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c17').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c18').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c18').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c19').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c19').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c20').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c20').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c21').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c21').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c22').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c22').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c23').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c23').val()).exists()) && (($p !== 'll' && !root.child('rooms').child($code).child('meta/figs').child($p).child('cells/c24').exists()) || root.child('rooms').child($code).child('calls').child($r).child('n' + root.child('rooms').child($code).child('cards').child($r).child($uid).child('c24').val()).exists())"
+                }
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "$otro": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

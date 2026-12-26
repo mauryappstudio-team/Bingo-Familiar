@@ -1,11 +1,12 @@
 {
   "name": "Bingo Familiar",
   "short_name": "Bingo Familiar",
-  "description": "Bingo familiar con premios y apuestas",
+  "description": "Bingo gratis para jugar en familia, cada uno en su teléfono",
+  "lang": "es-CL",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#08080f",
-  "theme_color": "#f97316",
+  "background_color": "#0d0620",
+  "theme_color": "#150a35",
   "icons": [
     {
       "src": "icon.png",
