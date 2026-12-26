@@ -13,7 +13,7 @@ Requiere Node 22 y Java.
 
 ```bash
 npm install
-npm test             # lógica, reglas y partida entre dos navegadores, contra emuladores
+npm test             # lógica, reglas, cortes de red y partida entre dos navegadores, contra emuladores
 npm run emuladores   # y abrir http://127.0.0.1:5000/?emulador=1
 ```
 

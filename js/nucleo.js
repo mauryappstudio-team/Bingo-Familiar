@@ -118,6 +118,7 @@ export const MENSAJES = {
   'sin-red': 'No hay conexión con el servidor. Revisa tu WiFi o tus datos móviles e intenta otra vez.',
   'permiso': 'El servidor rechazó la operación por falta de permiso. No es un problema de tu internet: avisa a quien administra el juego.',
   'auth-desactivada': 'El acceso anónimo no está activado en el servidor del juego. No es un problema de tu internet: avisa a quien administra el juego.',
+  'pendiente': 'Se cortó la conexión y todavía no sabemos si quedaste dentro de la sala. No hace falta intentarlo de nuevo: apenas responda el servidor entrarás o te diremos qué pasó.',
   'no-existe': 'No existe una sala con ese código. Revisa las letras con quien te invitó.',
   'vencida': 'Esa sala ya venció. Pide que creen una nueva.',
   'retirado': 'El anfitrión te retiró de esta sala.',
