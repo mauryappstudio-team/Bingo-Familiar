@@ -5,10 +5,10 @@
     "rooms": {
       "$code": {
         ".read": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('players').child(auth.uid).child('left').val() !== true && !root.child('rooms').child($code).child('removed').child(auth.uid).exists()",
-        ".write": "auth != null && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && newData.child('meta/host').val() === auth.uid && newData.child('meta/createdAt').val() === now && newData.child('players').child(auth.uid).exists() && !newData.child('calls').exists() && !newData.child('cards').exists() && !newData.child('winners').exists() && !newData.child('last').exists()) || (root.child('rooms').child($code).child('meta/host').val() === auth.uid && !newData.exists()))",
+        ".write": "auth != null && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && newData.child('meta/host').val() === auth.uid && newData.child('meta/createdAt').val() === now && newData.child('players').child(auth.uid).exists() && !newData.child('calls').exists() && !newData.child('cards').exists() && !newData.child('winners').exists() && !newData.child('last').exists() && !newData.child('removed').exists()) || (root.child('rooms').child($code).child('meta/host').val() === auth.uid && !newData.exists()))",
         ".validate": "$code.matches(/^[A-HJ-NP-Z]{5}$/) && newData.hasChildren(['meta', 'players'])",
         "meta": {
-          ".read": "auth != null",
+          ".read": "auth != null && $code.length === 5",
           ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid && newData.exists()",
           ".validate": "newData.hasChildren(['host', 'createdAt', 'state', 'round', 'figs'])",
           "host": {
@@ -19,15 +19,15 @@
             ".validate": "newData.val() === now || newData.val() === data.val()"
           },
           "state": {
-            ".validate": "newData.val() === 'lobby' || newData.val() === 'playing'"
+            ".validate": "newData.val() === 'playing' || (newData.val() === 'lobby' && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && !newData.parent().parent().child('calls').exists()) || data.val() === 'lobby' || newData.parent().child('round').val() === root.child('rooms').child($code).child('meta/round').val() + 1))"
           },
           "round": {
-            ".validate": "newData.isNumber() && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && newData.val() === 1) || (data.exists() && (newData.val() === data.val() || newData.val() === data.val() + 1)))"
+            ".validate": "newData.isNumber() && ((((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && !newData.parent().parent().child('calls').exists()) && newData.val() === 1) || (data.exists() && (newData.val() === data.val() || (newData.val() === data.val() + 1 && newData.parent().child('state').val() === 'lobby'))))"
           },
           "figs": {
             ".validate": "newData.hasChildren(['f1', 'f2'])",
             "$f": {
-              ".validate": "($f === 'f1' || $f === 'f2') && newData.hasChildren(['name', 'cells']) && ((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) || root.child('rooms').child($code).child('meta/state').val() === 'lobby')",
+              ".validate": "($f === 'f1' || $f === 'f2') && newData.hasChildren(['name', 'cells']) && (((!root.child('rooms').child($code).exists() || root.child('rooms').child($code).child('meta/createdAt').val() < now - 86400000) && !newData.parent().parent().parent().child('calls').exists()) || root.child('rooms').child($code).child('meta/state').val() === 'lobby')",
               "name": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
               },
@@ -49,7 +49,7 @@
         "players": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && newData.exists() && root.child('rooms').child($code).child('meta').exists() && !root.child('rooms').child($code).child('removed').child($uid).exists()",
-            ".validate": "newData.hasChildren(['name', 'joinedAt', 'online', 'lastSeen'])",
+            ".validate": "$uid === auth.uid && newData.hasChildren(['name', 'joinedAt', 'online', 'lastSeen'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
             },

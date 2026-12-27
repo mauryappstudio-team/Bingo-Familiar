@@ -146,6 +146,43 @@ function leerNombre() {
   memoria.guardar('nombre', nombre);
   return nombre;
 }
+/** Crear o unirse, uno a la vez. Un ingreso sin confirmar no se da por fracasado ni se puede repetir. */
+let ingresando = false;
+async function ingresar(tarea) {
+  if (ingresando) return;
+  ingresando = true;
+  const botones = ['b-unirse', 'b-crear', 'b-retomar'].map($);
+  botones.forEach((b) => { b.disabled = true; });
+  $('inicio-error').textContent = '';
+  const olvidar = () => { if (memoria.leer('sala') === escrito && !sesion) memoria.borrar('sala'); };
+  let escrito = null;
+  try {
+    cliente = await obtenerCliente();
+    let codigo;
+    try {
+      codigo = await tarea((c) => { escrito = c; memoria.guardar('sala', c); });
+    } catch (e) {
+      if (e.tipo !== 'pendiente') throw e;
+      codigo = await esperarConfirmacion(e);
+      // La sala queda anotada hasta que el servidor confirme la cancelación: al recargar se comprueba.
+      if (!codigo) e.cancelar().then(olvidar);
+    }
+    if (codigo) await entrar(codigo);
+  } catch (e) {
+    if (escrito) olvidar();
+    mostrarError('inicio-error', e);
+  } finally {
+    ingresando = false;
+    botones.forEach((b) => { b.disabled = false; });
+  }
+}
+/** Devuelve el código si el ingreso se confirmó o null si la persona lo canceló. */
+async function esperarConfirmacion({ codigo, message, resultado }) {
+  $('pendiente-texto').textContent = `Sala ${codigo}. ${message}`;
+  $('pendiente').hidden = false;
+  const cancelado = new Promise((r) => { $('b-cancelar').onclick = () => r(null); });
+  try { return await Promise.race([resultado, cancelado]); } finally { $('pendiente').hidden = true; }
+}
 async function entrar(codigo) {
   memoria.guardar('sala', codigo);
   const url = new URL(location.href);
@@ -154,24 +191,27 @@ async function entrar(codigo) {
   sala = null;
   previo = { cantados: null, ganados: null, ronda: null };
   pararAuto();
-  sesion = cliente.abrir(codigo, { alCambiar: actualizar, alSalir: (e) => volver(e.message) });
+  sesion = cliente.abrir(codigo, { alCambiar: actualizar, alSalir: (e) => volver(e.message, e.tipo === 'sin-red') });
 }
-function volver(mensaje = '') {
+/** conservar: no se sabe si la sala sigue; queda el botón para volver. */
+function volver(mensaje = '', conservar = false) {
+  const codigo = sesion?.codigo;
   sesion?.detener();
   sesion = null; sala = null;
   pararAuto();
   soltarPantalla();
-  memoria.borrar('sala');
+  if (!conservar) memoria.borrar('sala');
   const url = new URL(location.href);
   url.searchParams.delete('sala');
   history.replaceState(null, '', url);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   $('p-sala').hidden = true; $('p-inicio').hidden = false; $('b-retomar').hidden = true;
+  if (conservar) ofrecerVuelta(codigo);
   $('inicio-error').textContent = mensaje;
 }
 $('b-crear').onclick = () => {
   const nombre = leerNombre();
-  if (nombre) accion($('b-crear'), 'inicio-error', async () => { cliente = await obtenerCliente(); await entrar(await cliente.crear(nombre)); });
+  if (nombre) ingresar((anotar) => cliente.crear(nombre, undefined, anotar));
 };
 $('f-inicio').onsubmit = (ev) => {
   ev.preventDefault();
@@ -179,25 +219,29 @@ $('f-inicio').onsubmit = (ev) => {
   if (!nombre) return;
   const codigo = n.normalizarCodigo($('codigo').value);
   if (!n.codigoValido(codigo)) { $('inicio-error').textContent = `El código tiene ${n.LARGO_CODIGO} letras.`; $('codigo').focus(); return; }
-  accion($('b-unirse'), 'inicio-error', async () => { cliente = await obtenerCliente(); await entrar(await cliente.unirse(codigo, nombre)); });
+  ingresar((anotar) => cliente.unirse(codigo, nombre, anotar));
 };
 
 async function retomar(codigo) {
-  cliente = await obtenerCliente();
-  if (await cliente.retomar(codigo)) { await entrar(codigo); return; }
+  if (await cliente.retomar(codigo)) return codigo;
   memoria.borrar('sala');
   $('b-retomar').hidden = true;
+  $('codigo').value ||= codigo;
+  $('inicio-error').textContent = `Ya no estás en la sala ${codigo}. Si sigue abierta, puedes unirte de nuevo.`;
+  return null;
+}
+function ofrecerVuelta(codigo) {
+  $('b-retomar').textContent = `Volver a la sala ${codigo}`;
+  $('b-retomar').hidden = false;
+  $('b-retomar').onclick = () => ingresar(() => retomar(codigo));
 }
 $('nombre').value = memoria.leer('nombre') ?? '';
 const invitacion = n.normalizarCodigo(new URLSearchParams(location.search).get('sala'));
 $('codigo').value = invitacion;
 const guardada = memoria.leer('sala');
 if (guardada && (!invitacion || invitacion === guardada)) {
-  $('b-retomar').textContent = `Volver a la sala ${guardada}`;
-  $('b-retomar').hidden = false;
-  const intento = () => accion($('b-retomar'), 'inicio-error', () => retomar(guardada));
-  $('b-retomar').onclick = intento;
-  intento();
+  ofrecerVuelta(guardada);
+  ingresar(() => retomar(guardada));
 }
 
 // ── Actualización ───────────────────────────────────────
@@ -424,7 +468,12 @@ function preguntar(texto, si, alAceptar, extra) {
 $('pregunta-no').onclick = () => $('d-pregunta').close();
 $('b-salir').onclick = () => {
   const s = sesion;
-  const irse = async (tarea) => { volver(); await tarea.catch((e) => mostrarError('inicio-error', e)); };
+  const irse = async (tarea) => { volver(); await tarea.catch((e) => {
+    if (sesion) return;
+    // La orden ya está en cola: el SDK la envía al reconectar.
+    if (e.tipo === 'sin-red') $('inicio-error').textContent = 'Sin conexión: tu salida se enviará cuando vuelva la red. Deja esta página abierta.';
+    else mostrarError('inicio-error', e);
+  }); };
   preguntar('¿Salir de la sala?', 'Salir', () => irse(s.salir()),
     s.esAnfitrion() ? { texto: 'Cerrar la sala para todos', hacer: () => irse(s.cerrarSala()) } : null);
 };

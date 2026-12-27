@@ -10,8 +10,9 @@
     "emuladores": "firebase emulators:start --project demo-bingo-familiar --only auth,database,hosting",
     "test:unit": "node scripts/generar-reglas.mjs --check && node --test tests/unit.test.js",
     "test:reglas": "firebase emulators:exec --config firebase.test.json --project demo-bingo-familiar --only auth,database \"node --test --test-force-exit --test-timeout=25000 tests/reglas.test.js\"",
+    "test:conexion": "firebase emulators:exec --config firebase.test.json --project demo-bingo-familiar --only auth,database \"node --test --test-force-exit --test-timeout=25000 tests/conexion.test.js\"",
     "test:e2e": "firebase emulators:exec --config firebase.test.json --project demo-bingo-familiar --only auth,database,hosting \"node --test --test-force-exit --test-timeout=60000 tests/e2e.test.js\"",
-    "test": "npm run test:unit && npm run test:reglas && npm run test:e2e"
+    "test": "npm run test:unit && npm run test:reglas && npm run test:conexion && npm run test:e2e"
   },
   "devDependencies": {
     "firebase": "13.4.0",

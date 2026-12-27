@@ -26,6 +26,10 @@
       <label for="codigo">Código de sala <small>(si te invitaron)</small></label>
       <input id="codigo" class="codigo-input" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
       <p id="inicio-error" class="error" role="alert"></p>
+      <div id="pendiente" class="panel aviso" role="status" hidden>
+        <p id="pendiente-texto"></p>
+        <button id="b-cancelar" class="btn suave" type="button">Cancelar y no entrar</button>
+      </div>
       <button id="b-unirse" class="btn azul" type="submit">Unirme a la sala</button>
       <button id="b-crear" class="btn" type="button">Crear una sala nueva</button>
     </form>

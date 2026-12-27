@@ -1,61 +1,17 @@
 // Reglas y capa de sala contra los emuladores, con clientes de Firebase independientes.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteApp, initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import * as sdk from 'firebase/database';
 import { crearCliente } from '../js/sala.js';
 import { FIGURAS_INICIALES, figura, generarCarton, listaCantados } from '../js/nucleo.js';
-
-import { NS, cargarReglas } from './cargar-reglas.js';
-
-const apps = [];
-let serie = 0;
-
-async function cliente({ conAuth = true } = {}) {
-  const app = initializeApp({ apiKey: 'x', projectId: 'demo-bingo-familiar', databaseURL: `http://127.0.0.1:9000?ns=${NS}` }, `c${serie++}`);
-  apps.push(app);
-  const db = sdk.getDatabase(app);
-  let uid = 'nadie';
-  if (conAuth) {
-    const auth = getAuth(app);
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    uid = (await signInAnonymously(auth)).user.uid;
-  }
-  const en = (r) => sdk.ref(db, `rooms/${r}`);
-  return {
-    uid, db, en, api: crearCliente({ sdk, db, uid }),
-    set: (r, v) => sdk.set(en(r), v),
-    update: (r, v) => sdk.update(en(r), v),
-    get: async (r) => (await sdk.get(en(r))).val(),
-  };
-}
-/** Escritura de administrador, solo para preparar escenarios en el emulador. */
-async function admin(ruta, valor) {
-  const r = await fetch(`http://127.0.0.1:9000/rooms/${ruta}.json?ns=${NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(valor) });
-  assert.equal(r.status, 200);
-}
-const niega = (p) => assert.rejects(p, (e) => /permission|permiso/i.test(`${e.code} ${e.message} ${e.tipo}`));
-const espera = async (f, ms = 5000) => {
-  const fin = Date.now() + ms;
-  for (;;) {
-    const v = await f();
-    if (v) return v;
-    if (Date.now() > fin) throw new Error('tiempo agotado');
-    await new Promise((r) => { setTimeout(r, 25); });
-  }
-};
-function abrir(c, codigo) {
-  const v = { sala: null, salida: null };
-  v.s = c.api.abrir(codigo, { alCambiar: (x) => { v.sala = x; }, alSalir: (e) => { v.salida = e; } });
-  return v;
-}
+import { cargarReglas } from './cargar-reglas.js';
+import { abrir, admin, cerrarTodo, cliente, espera, guardado, niega } from './ayudas.js';
 
 let ana; let beto; let extra;
 before(async () => {
   await cargarReglas();
   [ana, beto, extra] = await Promise.all([cliente(), cliente(), cliente()]); });
-after(async () => { await Promise.all(apps.map((a) => deleteApp(a))); });
+after(cerrarTodo);
 
 test('sin autenticación no se lee ni se escribe (reproduce el error del sitio publicado)', async () => {
   const anon = await cliente({ conAuth: false });
@@ -237,4 +193,60 @@ test('si el anfitrión lleva más de un minuto fuera, otro jugador toma el contr
   await b.s.tomarAnfitrion();
   await espera(() => b.s.esAnfitrion());
   b.s.detener();
+});
+
+test('el anfitrión no puede volver a la espera a mitad de ronda para cambiar las figuras', async () => {
+  const codigo = await ana.api.crear('Ana');
+  const a = abrir(ana, codigo);
+  await espera(() => a.sala);
+  await a.s.guardarCarton();
+  await a.s.iniciar();
+  await a.s.cantar();
+  await niega(ana.update(`${codigo}/meta`, { state: 'lobby' }));
+  await niega(ana.update(`${codigo}/meta`, { round: 2 })); // la ronda nueva empieza en espera
+  await niega(ana.set(`${codigo}/meta/figs/f1`, figura('Fácil', [0])));
+  await niega(ana.set(`${codigo}/meta/figs/f1/cells/c0`, null));
+  // Tampoco dejando vencer la sala: los números cantados siguen ahí.
+  await admin(`${codigo}/meta/createdAt`, Date.now() - 25 * 3600e3);
+  await niega(ana.set(`${codigo}/meta/figs/f1`, figura('Fácil', [0])));
+  await niega(ana.update(`${codigo}/meta`, { state: 'lobby' }));
+  a.s.detener();
+});
+
+test('nadie inscribe a otra persona, tampoco al crear la sala', async () => {
+  const ficha = { name: 'X', joinedAt: 1, lastSeen: 1, online: true };
+  const meta = { host: ana.uid, createdAt: sdk.serverTimestamp(), state: 'lobby', round: 1, figs: FIGURAS_INICIALES };
+  await niega(ana.set('FANTA', { meta, players: { [ana.uid]: ficha, inventado: ficha } }));
+  await niega(ana.set('FANTA', { meta, players: { [ana.uid]: ficha }, removed: { [beto.uid]: true } }));
+  await ana.set('FANTA', { meta, players: { [ana.uid]: ficha } });
+  await niega(beto.set(`FANTA/players/${extra.uid}`, ficha));
+});
+
+test('transición: las salas del cliente anterior se conservan y nadie las lee ni las cambia', async () => {
+  const vieja = { meta: { host: '-Oabc', status: 'lobby', apuesta: 1000, createdAt: 1 }, players: { '-Oabc': { name: 'V', balance: 1, online: true } } };
+  await admin('ABCD', vieja);
+  const anon = await cliente({ conAuth: false });
+  for (const c of [anon, beto]) {
+    await niega(c.get('ABCD'));
+    await niega(c.get('ABCD/meta'));
+    await niega(c.set('ABCD', null));
+    await niega(c.set('ABCD/players/-Oabc/online', false));
+    // Lo que escribe el cliente anterior al crear una sala.
+    await niega(c.set('WXYZ/players/-Onueva', { name: 'V', balance: 500, online: true }));
+    await niega(c.set('WXYZ/meta', { host: '-Onueva', status: 'lobby', prizes: { f1: 0 }, apuesta: 1000, createdAt: Date.now() }));
+  }
+  assert.deepEqual(await guardado('ABCD'), vieja);
+  assert.equal(await guardado('WXYZ'), null);
+});
+
+test('las reglas de respaldo cierran todo, incluso para quien ya jugaba', async () => {
+  const codigo = await ana.api.crear('Ana');
+  try {
+    await cargarReglas('../docs/reglas-respaldo-denegar-todo.json');
+    await niega(ana.get(codigo));
+    await niega(ana.set(`${codigo}/players/${ana.uid}/online`, true));
+    await assert.rejects(beto.api.crear('Beto'), (e) => e.tipo === 'permiso');
+    assert.ok(await guardado(codigo)); // no se borra nada
+  } finally { await cargarReglas(); }
+  assert.ok(await ana.get(codigo));
 });

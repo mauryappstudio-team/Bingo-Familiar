@@ -137,6 +137,69 @@ test('partida entre dos teléfonos: crear, invitar, sincronizar, reconectar y ga
   await ana.context().close(); await beto.context().close();
 });
 
+/** Teléfono que deja de recibir respuestas justo cuando envía su ingreso: el servidor lo recibe, pero no llega la confirmación. */
+async function telefonoCortado(url) {
+  let mudo = false; let cortado = false; let enchufe;
+  const ctx = await navegador.newContext({ ...devices['Pixel 7'], locale: 'es-CL' });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errores.push(e.message));
+  await p.routeWebSocket(/127\.0\.0\.1:9000/, (ws) => {
+    enchufe = ws;
+    const servidor = ws.connectToServer();
+    ws.onMessage((m) => {
+      if (!cortado && /"a":"p".*\/players\//.test(String(m))) { cortado = true; mudo = true; }
+      servidor.send(m);
+    });
+    servidor.onMessage((m) => { if (!mudo) ws.send(m); });
+  });
+  await p.goto(url);
+  await ver(p, '#conexion', 'Conectado');
+  p.volver = async () => { mudo = false; await enchufe.close(); };
+  return p;
+}
+
+test('corte al unirse: no se informa un fracaso, no se puede repetir y se resuelve solo', async () => {
+  const ana = await telefono();
+  await ana.fill('#nombre', 'Ana');
+  await ana.click('#b-crear');
+  await ana.locator('#e-codigo').filter({ hasText: /^[A-Z]{5}$/ }).waitFor();
+  const codigo = await ana.locator('#e-codigo').textContent();
+  await ana.click('#t-jugadores');
+
+  const [beto, caro, dani] = await Promise.all(['Beto', 'Caro', 'Dani'].map(async (nombre) => {
+    const p = await telefonoCortado(`${BASE}&sala=${codigo}`);
+    await p.fill('#nombre', nombre);
+    await p.click('#b-unirse');
+    await p.locator('#pendiente').waitFor({ timeout: 20000 }); // plazo de 12 s
+    assert.match(await p.locator('#pendiente-texto').textContent(), new RegExp(`${codigo}.*todavía no sabemos`));
+    assert.equal(await p.locator('#inicio-error').textContent(), '');
+    for (const b of ['#b-unirse', '#b-crear']) assert.equal(await p.locator(b).isDisabled(), true);
+    return p;
+  }));
+  await foto(beto, '8-ingreso-pendiente');
+  await ver(ana, '#t-jugadores', '(4)'); // el servidor sí los inscribió
+
+  await beto.volver(); // Beto espera: entra solo
+  await ver(beto, '#e-espera', 'Esperando');
+
+  await caro.click('#b-cancelar'); // Caro cancela: desaparece de la sala
+  assert.equal(await caro.locator('#pendiente').isVisible(), false);
+  assert.equal(await caro.locator('#b-unirse').isDisabled(), false);
+  await caro.volver();
+  await ver(ana, '#t-jugadores', '(3)');
+  await caro.waitForFunction(() => localStorage.getItem('bingo.sala') === null);
+
+  await dani.reload(); // Dani recarga con el ingreso en duda: se comprueba en el servidor
+  await dani.locator('#pendiente').waitFor({ state: 'hidden' });
+  await dani.volver();
+  await ver(dani, '#e-espera', 'Esperando');
+
+  await ver(ana, '#jugadores li', /Beto.*En línea/s);
+  await ver(ana, '#jugadores li', /Dani.*En línea/s);
+  assert.equal(await ana.locator('#jugadores li').count(), 3);
+  await Promise.all([ana, beto, caro, dani].map((p) => p.context().close()));
+});
+
 test('mensajes de error: sala inexistente, código corto y servidor sin acceso anónimo', async () => {
   const p = await telefono();
   await p.fill('#nombre', 'Caro');
